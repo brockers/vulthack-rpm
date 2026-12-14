@@ -1,0 +1,15 @@
+diff --git a/slashem/sys/unix/Makefile.doc b/slashem/sys/unix/Makefile.doc
+index f172ee1..5b7b352 100644
+--- a/slashem/sys/unix/Makefile.doc
++++ b/slashem/sys/unix/Makefile.doc
+@@ -31,8 +31,8 @@ PSCMD = groff -Wall -Tps
+ # GUIDECMD = cat Guidebook.txt
+ # GUIDECMD = type Guidebook.txt
+ # The following work better with groff-1.18, eg on Linux
+-# GUIDECMD = tbl tmac.n Guidebook.mn | nroff -c -Tascii | $(COLCMD)
+-GUIDECMD = tbl tmac.n Guidebook.mn | groff -Wall -mtty-char -Tascii -P-u -P-b 
++GUIDECMD = tbl tmac.n Guidebook.mn | nroff -c -Tascii | $(COLCMD) | cat
++# GUIDECMD = tbl tmac.n Guidebook.mn | groff -Wall -mtty-char -Tascii -P-u -P-b 
+ # GUIDECMD = tbl tmac.n Guidebook.mn | nroff | $(COLCMD)
+ 
+ # the basic guidebook
