@@ -1,29 +1,3 @@
-diff --git a/nethack/sys/unix/Makefile.src b/nethack/sys/unix/Makefile.src
-index 0645ec3..7771fb8 100644
---- a/nethack/sys/unix/Makefile.src
-+++ b/nethack/sys/unix/Makefile.src
-@@ -161,7 +161,7 @@ else
- 	SDLMAIN = -lSDLmain
- endif
- VULTURESCFLAGS = -Wall -g
--CFLAGS = -g -I../include -I ../win/vultures $(shell $(SDL_CONFIG) --cflags)
-+CFLAGS = $(RPM_OPT_FLAGS) -I../include -I../win/vultures/  $(shell $(SDL_CONFIG) --cflags)
- LFLAGS = 
- 
- # The Qt and Be window systems are written in C++, while the rest of
-diff --git a/nethack/sys/unix/Makefile.utl b/nethack/sys/unix/Makefile.utl
-index 1b61618..84b4406 100644
---- a/nethack/sys/unix/Makefile.utl
-+++ b/nethack/sys/unix/Makefile.utl
-@@ -89,7 +89,7 @@
- # flags for debugging:
- # CFLAGS = -g -I../include
- 
--CFLAGS = -O -I../include -I../win/vultures -DVULTURESEYE
-+CFLAGS = $(RPM_OPT_FLAGS) -I../include -I../win/vultures -DVULTURESEYE
- LFLAGS =
- 
- LIBS =
 diff --git a/slashem/sys/unix/Makefile.src b/slashem/sys/unix/Makefile.src
 index 0e7eb44..a705b0f 100644
 --- a/slashem/sys/unix/Makefile.src

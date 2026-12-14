@@ -1,5 +1,5 @@
 Name:           vulthack
-Version:        2.2.0
+Version:        3.0.0
 Release:        1%{?dist}
 Summary:        NetHack - Vulture's Eye and Vulture's Claw
 
@@ -8,6 +8,8 @@ URL:            https://github.com/brockers/vulthack
 Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 Source1:        %{name}.logrotate
 # Only distribution policy lives here; fixes to the code belong upstream.
+# Vulture's Eye (NetHack 5.0) takes its policy from make variables in %%build,
+# so these patches touch only Vulture's Claw (Slash'EM).
 # Build with the distribution's compiler flags
 Patch0:         %{name}-optflags.patch
 # System-wide install paths, bzip2 for saves, "games" as the wizard user
@@ -38,6 +40,7 @@ BuildRequires:  fontconfig %{fonts}
 Requires:       %{fonts}
 
 Requires:       /usr/bin/bzip2
+Requires:       /usr/bin/gzip
 Requires:       logrotate
 %if 0%{?fedora} < 43
 Requires(pre):  shadow-utils
@@ -45,7 +48,13 @@ Requires(pre):  shadow-utils
 Requires(pre):  coreutils
 # Same games, same file locations
 Obsoletes:      nethack-vultures < 2.2.0
+# NetHack 5.0 builds its own copy of Lua 5.4.8, which is linked into the game
+Provides:       bundled(lua) = 5.4.8
 Provides:       nethack-vultures = %{version}-%{release}
+
+# Where Vulture's Eye lives.  NetHack 5.0 compiles these paths in, so the
+# same variables go to every make in %%build and %%install.
+%global eyevars HACKDIR=%{_prefix}/games/vultureseye VULTURES_LOGDIR=%{_var}/log/vultures
 
 %description
 Vulture's Eye is a mouse-driven interface for NetHack that enhances
@@ -54,13 +63,13 @@ original gameplay and game features.  Vulture's Eye is based on
 Falcon's Eye, but is greatly extended.  Also included is Vulture's
 Claw, which is based on the Slash'Em core.
 
+Vulture's Eye plays NetHack 5.0; Vulture's Claw plays Slash'EM 0.0.7E7F3.
+
 
 %prep
 %autosetup -p1
 sed -i -e 's|/usr/games/lib/nethackdir|%{_prefix}/games/vultureseye|g' \
-    nethack/doc/{nethack,recover}.6 nethack/include/config.h
-sed -i -e 's|/var/lib/games/nethack|%{_var}/games/vultureseye|g' \
-    nethack/include/unixconf.h
+    nethack/doc/{nethack,recover}.6
 sed -i -e 's|/usr/games/lib/nethackdir|%{_prefix}/games/vulturesclaw|g' \
     slashem/doc/{nethack,recover}.6 slashem/include/config.h
 sed -i -e 's|/var/lib/games/nethack|%{_var}/games/vulturesclaw|' \
@@ -69,19 +78,21 @@ sed -i -e 's|/var/lib/games/nethack|%{_var}/games/vulturesclaw|' \
 
 %build
 # Note: no %{?_smp_mflags} in any of these: various parallel build issues.
-for i in nethack slashem ; do
-    make $i/Makefile
-    make -C $i
-    make -C $i/util recover dlb dgn_comp lev_comp YACC="bison -y"
-    make -C $i/dat spec_levs quest_levs
-done
+make nethack/Makefile
+make -C nethack all CCFLAGS="%{optflags}" %{eyevars} \
+    VARDIR=%{_var}/games/vultureseye SHELLDIR=%{_bindir}
+
+make slashem/Makefile
+make -C slashem
+make -C slashem/util recover dlb dgn_comp lev_comp YACC="bison -y"
+make -C slashem/dat spec_levs quest_levs
 
 
 %install
 rm -rf $RPM_BUILD_ROOT
 
-make -C nethack install CHGRP=: CHOWN=: \
-    GAMEDIR=$RPM_BUILD_ROOT%{_prefix}/games/vultureseye \
+make -C nethack install CHGRP=: CHOWN=: CCFLAGS="%{optflags}" %{eyevars} \
+    INSTDIR=$RPM_BUILD_ROOT%{_prefix}/games/vultureseye \
     VARDIR=$RPM_BUILD_ROOT%{_var}/games/vultureseye \
     SHELLDIR=$RPM_BUILD_ROOT%{_bindir}
 make -C slashem install CHGRP=: CHOWN=: \
@@ -129,7 +140,7 @@ chmod -s $RPM_BUILD_ROOT%{_prefix}/games/vultures*/vultures* # for stripping
 
 # Clean up
 sed -i -e "s|$RPM_BUILD_ROOT||" $RPM_BUILD_ROOT%{_bindir}/vultures{eye,claw}
-rm $RPM_BUILD_ROOT%{_prefix}/games/vultures*/*.ico
+rm -f $RPM_BUILD_ROOT%{_prefix}/games/vultures*/*.ico
 
 install -Dpm 644 %{SOURCE1} $RPM_BUILD_ROOT%{_sysconfdir}/logrotate.d/%{name}
 install -dm 775 $RPM_BUILD_ROOT%{_var}/log/vultures/
@@ -166,6 +177,9 @@ done
 %{_prefix}/games/vultureseye/music/
 %{_prefix}/games/vultureseye/nhdat
 %{_prefix}/games/vultureseye/sound/
+%{_prefix}/games/vultureseye/symbols
+# readable by the players: the game reads it after dropping to their group
+%attr(0644,root,root) %config(noreplace) %{_prefix}/games/vultureseye/sysconf
 %{_prefix}/games/vultureseye/fonts/
 %{_prefix}/games/vultureseye/tiles/
 %attr(2755,root,vultures) %{_prefix}/games/vultureseye/vultureseye
@@ -189,6 +203,8 @@ done
 %config(noreplace) %{_var}/games/vultureseye/record
 %config(noreplace) %{_var}/games/vultureseye/perm
 %config(noreplace) %{_var}/games/vultureseye/logfile
+%config(noreplace) %{_var}/games/vultureseye/xlogfile
+%config(noreplace) %{_var}/games/vultureseye/livelog
 %dir %{_var}/games/vultureseye/save/
 %dir %{_var}/games/vulturesclaw/
 %config(noreplace) %{_var}/games/vulturesclaw/record
@@ -202,6 +218,11 @@ done
 
 
 %changelog
+* Mon Dec 14 2026 Bobby Rockers <rrockers@gmail.com> - 3.0.0-1
+- Vulture's Eye now plays NetHack 5.0.0 instead of NetHack 3.4.3
+- Saved games and bones files from Vulture's Eye 2.x cannot be loaded
+- Vulture's Claw is unchanged (Slash'EM 0.0.7E7F3)
+
 * Mon Dec 14 2026 Bobby Rockers <rrockers@gmail.com> - 2.2.0-1
 - Initial vulthack package, continuing from Fedora's nethack-vultures 2.1.2-46
 - Compiler, libpng and bison fixes formerly carried as patches are now upstream
